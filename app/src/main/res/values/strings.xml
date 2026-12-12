@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Arman AI</string>
+    <string name="app_tagline">One AI. Every Task.</string>
+    <string name="welcome_message">Hello! How can I help you today?</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_chat">Chat</string>
+    <string name="nav_studios">Studios</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="ask_placeholder">Ask Arman AI in English or हिन्दी…</string>
+    <string name="cd_nexora_logo">Arman AI Logo</string>
+    <string name="cd_voice_input">Start voice input</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_new_chat">Start new chat</string>
+    <string name="cd_chat_history">Open chat history</string>
+    <string name="cd_speak_response">Read response aloud</string>
+    <string name="cd_stop_speaking">Stop speaking</string>
+    <string name="cd_copy_text">Copy text</string>
+    <string name="cd_pick_photo">Select a photo</string>
+</resources>

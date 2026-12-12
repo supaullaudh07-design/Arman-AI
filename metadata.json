@@ -1,0 +1,8 @@
+{
+  "name": "Arman AI",
+  "description": "One AI. Every Task. Premium Android AI super assistant with bilingual chat, voice assistant, AI search, photo and video studios, YouTube research, creator suite, and admin console.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

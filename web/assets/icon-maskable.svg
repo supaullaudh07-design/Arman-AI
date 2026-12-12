@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgM" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#171D35"/>
+      <stop offset="60%" stop-color="#0C0F1D"/>
+      <stop offset="100%" stop-color="#06070F"/>
+    </radialGradient>
+    <linearGradient id="ringM" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+    <linearGradient id="prismM" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="45%" stop-color="#6366F1"/>
+      <stop offset="100%" stop-color="#D946EF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgM)"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#ringM)" stroke-width="10" opacity="0.8"/>
+  <path d="M256 132 L354 358 L310 358 L286 300 L226 300 L202 358 L158 358 Z M256 196 L238 262 L274 262 Z" fill="url(#prismM)"/>
+  <circle cx="256" cy="118" r="11" fill="#38BDF8"/>
+</svg>

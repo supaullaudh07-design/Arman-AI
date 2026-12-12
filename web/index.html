@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="obsidian">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Arman AI — One AI. Every Task.</title>
+  <meta name="description" content="Arman AI — One AI. Every Task. Responsive bilingual AI super assistant with live chat, voice assistant, photo & video studios, YouTube research, creator suite, and admin console." />
+  <meta name="theme-color" content="#06070F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Arman AI" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-blue"></div>
+    <div class="ambient-orb orb-purple"></div>
+  </div>
+
+  <!-- Auth View (shown when signed out) -->
+  <section id="auth-view" class="auth-view hidden" aria-label="Sign in to Arman AI">
+    <div class="auth-card">
+      <div class="brand-logo-wrap large">
+        <img id="auth-brand-logo" src="./assets/icon.svg" alt="Arman AI Logo" />
+      </div>
+      <h1 id="auth-app-name" class="display-title">Arman AI</h1>
+      <span id="auth-tagline" class="pill-badge glow">One AI. Every Task.</span>
+      <p class="subtitle centered">
+        Your bilingual Hindi &amp; English AI super assistant for chat, voice, photo &amp; video studios, YouTube research, and creator workflows — installable right from Chrome.
+      </p>
+
+      <div class="auth-features">
+        <div class="feature-row">
+          <div class="feature-row-icon blue-purple">✦</div>
+          <div>
+            <h3>Bilingual Gemini AI &amp; Creator Studios</h3>
+            <p>Live streaming chat, YouTube SEO, scripts, captions &amp; vision analysis</p>
+          </div>
+        </div>
+        <div class="feature-row">
+          <div class="feature-row-icon cyan-blue">🎙</div>
+          <div>
+            <h3>Hands-Free Voice Assistant</h3>
+            <p>Speak naturally in Hindi or English and hear instant spoken answers</p>
+          </div>
+        </div>
+        <div class="feature-row">
+          <div class="feature-row-icon indigo-violet">🛡</div>
+          <div>
+            <h3>Private Cloud Sync &amp; Secure AI</h3>
+            <p>Protected by Google Sign-In, Firebase AI Logic &amp; zero-trust Firestore rules</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="firebase-config-banner" class="notice-banner amber hidden">
+        <strong>Firebase Web Setup Needed:</strong>
+        <span>Configure your Firebase Web SDK keys to enable Google Sign-In, Firestore cloud sync, and live Gemini AI.</span>
+        <button id="open-firebase-config-btn" type="button" class="btn-outline small">Configure Firebase Web Keys</button>
+      </div>
+
+      <div id="auth-error" class="error-banner hidden" role="alert"></div>
+
+      <button id="google-signin-btn" type="button" class="btn-gradient full-width">
+        <span class="g-glyph">G</span>
+        <span>Sign in with Google</span>
+      </button>
+
+      <button id="pwa-install-auth-btn" type="button" class="btn-outline full-width hidden">
+        ⬇ Install Arman AI App (PWA)
+      </button>
+
+      <p class="muted small centered">
+        Sign in to sync your chat history, preferences &amp; AI workspace across Android and desktop Chrome.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Authenticated App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Desktop Navigation Rail / Mobile Bottom Bar -->
+    <nav class="app-nav" aria-label="Primary navigation">
+      <div class="nav-brand-desktop">
+        <div class="brand-logo-wrap sm">
+          <img id="rail-brand-logo" src="./assets/icon.svg" alt="Arman AI Logo" />
+        </div>
+        <div>
+          <strong id="rail-app-name">Arman AI</strong>
+          <span class="nav-tagline">One AI. Every Task.</span>
+        </div>
+      </div>
+
+      <div class="nav-items">
+        <button class="nav-btn active" data-route="home" type="button">
+          <span class="nav-icon" aria-hidden="true">⌂</span>
+          <span>Home</span>
+        </button>
+        <button class="nav-btn" data-route="chat" type="button">
+          <span class="nav-icon" aria-hidden="true">💬</span>
+          <span>Chat</span>
+        </button>
+        <button class="nav-btn" data-route="studios" type="button">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span>Studios</span>
+        </button>
+        <button class="nav-btn" data-route="profile" type="button">
+          <span class="nav-icon" aria-hidden="true">👤</span>
+          <span>Profile</span>
+        </button>
+      </div>
+
+      <div class="nav-footer-desktop">
+        <button id="pwa-install-rail-btn" type="button" class="btn-outline small full-width hidden">
+          ⬇ Install PWA
+        </button>
+      </div>
+    </nav>
+
+    <!-- Dynamic Screen Container -->
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+  </div>
+
+  <!-- Firebase Web Config Modal (when project web keys are not yet injected) -->
+  <div id="firebase-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="firebase-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="firebase-modal-title">Firebase Web Configuration</h2>
+        <button id="close-firebase-modal" type="button" class="icon-btn" aria-label="Close">✕</button>
+      </div>
+      <p class="muted small">
+        Paste your Firebase Web App config from Firebase Console → Project Settings → Your Apps → Web App. Saved securely in this browser's local storage (or set in <code>web/firebase-config.js</code> before deploying to Firebase Hosting).
+      </p>
+      <form id="firebase-config-form" class="stack">
+        <label class="field">
+          <span>API Key</span>
+          <input name="apiKey" type="text" required placeholder="AIzaSy..." />
+        </label>
+        <label class="field">
+          <span>Auth Domain</span>
+          <input name="authDomain" type="text" required placeholder="your-project.firebaseapp.com" />
+        </label>
+        <label class="field">
+          <span>Project ID</span>
+          <input name="projectId" type="text" required placeholder="your-project-id" />
+        </label>
+        <label class="field">
+          <span>App ID</span>
+          <input name="appId" type="text" required placeholder="1:1234567890:web:abcdef" />
+        </label>
+        <label class="field">
+          <span>Firestore Database ID</span>
+          <input name="databaseId" type="text" placeholder="(default) or existing database ID" />
+        </label>
+        <div class="row-end">
+          <button type="button" id="reset-firebase-config-btn" class="btn-outline">Reset</button>
+          <button type="submit" class="btn-gradient">Save &amp; Reload</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./env-config.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

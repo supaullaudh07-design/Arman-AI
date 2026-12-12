@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'supaullaudh07@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.email is string && data.email.size() <= 120 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        data.preferredLanguage in ['en', 'hi', 'bilingual'] &&
+        data.darkModeStyle in ['obsidian', 'amoled'] &&
+        data.voiceAutoSpeak is bool &&
+        data.accountStatus in ['active', 'suspended'] &&
+        data.role in ['user', 'admin'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatSession(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.featureMode in ['assistant', 'voice', 'search', 'creator', 'video', 'youtube', 'tools'] &&
+        data.lastMessagePreview is string && data.lastMessagePreview.size() <= 240 &&
+        data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 10000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.sender in ['user', 'assistant'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 20000 &&
+        data.language in ['en', 'hi', 'bilingual'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppBranding(data) {
+      return data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 40 &&
+        data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 80 &&
+        (!('welcomeMessage' in data) || (data.welcomeMessage is string && data.welcomeMessage.size() >= 1 && data.welcomeMessage.size() <= 120)) &&
+        data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+        data.ownerTitle is string && data.ownerTitle.size() <= 80 &&
+        data.ownerBio is string && data.ownerBio.size() <= 300 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- COLLECTION RULES ---
+
+    // 1. User profiles (PII protected: owner or admin only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'preferredLanguage',
+          'darkModeStyle', 'voiceAutoSpeak', 'accountStatus', 'role',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'photoUrl', 'preferredLanguage',
+          'darkModeStyle', 'voiceAutoSpeak', 'accountStatus', 'role',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().accountStatus == 'active' &&
+        (incoming().role == 'user' || isAdmin());
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoUrl', 'preferredLanguage', 'darkModeStyle',
+            'voiceAutoSpeak', 'accountStatus', 'role', 'updatedAt'
+          ])) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'photoUrl', 'preferredLanguage', 'darkModeStyle',
+            'voiceAutoSpeak', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // 2. User-scoped AI chat sessions
+      match /chats/{chatId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(chatId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(chatId) &&
+          isOwner(userId) &&
+          incoming().keys().hasAll([
+            'title', 'featureMode', 'lastMessagePreview', 'messageCount',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'title', 'featureMode', 'lastMessagePreview', 'messageCount',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidChatSession(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidId(userId) &&
+          isValidId(chatId) &&
+          isOwner(userId) &&
+          isValidChatSession(incoming()) &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().featureMode == existing().featureMode &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'lastMessagePreview', 'messageCount', 'updatedAt'
+          ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(chatId) && isOwner(userId);
+
+        // 3. Append-only chat messages inside a user's chat session
+        match /messages/{messageId} {
+          allow get: if isSignedIn() && isValidId(userId) && isValidId(chatId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isSignedIn() && isValidId(userId) && isValidId(chatId) && isOwner(userId);
+
+          allow create: if isSignedIn() &&
+            isValidId(userId) &&
+            isValidId(chatId) &&
+            isValidId(messageId) &&
+            isOwner(userId) &&
+            incoming().keys().hasAll(['sender', 'content', 'language', 'createdAt']) &&
+            incoming().keys().hasOnly(['sender', 'content', 'language', 'createdAt']) &&
+            isValidChatMessage(incoming()) &&
+            (
+              exists(/databases/$(database)/documents/users/$(userId)/chats/$(chatId)) ||
+              existsAfter(/databases/$(database)/documents/users/$(userId)/chats/$(chatId))
+            );
+
+          allow update: if false;
+          allow delete: if isSignedIn() && isValidId(userId) && isValidId(chatId) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+    }
+
+    // 4. Singleton App Branding Config (readable by signed-in users, writable only by admin)
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && configId == 'branding';
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+        configId == 'branding' &&
+        incoming().keys().hasAll([
+          'appName', 'tagline', 'ownerName', 'ownerTitle', 'ownerBio', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'appName', 'tagline', 'welcomeMessage', 'ownerName', 'ownerTitle', 'ownerBio', 'updatedAt'
+        ]) &&
+        isValidAppBranding(incoming()) &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        configId == 'branding' &&
+        isValidAppBranding(incoming()) &&
+        isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'tagline', 'welcomeMessage', 'ownerName', 'ownerTitle', 'ownerBio', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // 5. Trusted Admin Registry
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(adminUid) &&
+        incoming().keys().hasAll(['grantedBy', 'createdAt']) &&
+        incoming().keys().hasOnly(['grantedBy', 'createdAt']) &&
+        isValidAdminRecord(incoming()) &&
+        incoming().grantedBy == request.auth.uid &&
+        isAdmin();
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+  }
+}
